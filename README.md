@@ -1,25 +1,31 @@
+# Oracle ARM Instance Claimer (`OpenClaw`)
 
-Oracle ARM Instance Claimer (OpenClaw)
+Automated GitHub Actions workflow that periodically attempts to provision an Always Free Ampere A1 ARM compute instance (`VM.Standard.A1.Flex`) in Oracle Cloud (`us-ashburn-1`) without keeping a local machine running.
 
-Automated GitHub Actions workflow that periodically attempts to provision an Always Free Ampere A1 ARM compute instance (VM.Standard.A1.Flex) in Oracle Cloud (us-ashburn-1) without keeping a local machine running.
+## Instance Specs
 
-Instance Specs
+| Setting | Value |
+| :--- | :--- |
+| **Display Name** | `OpenClaw` |
+| **Shape** | `VM.Standard.A1.Flex` (`1 OCPU`, `6 GB RAM`) |
+| **OS Image** | Canonical Ubuntu 24.04 (`aarch64`) |
+| **Boot Volume** | `150 GB` |
+| **Region / ADs** | `us-ashburn-1` (`AD-1`, `AD-2`, `AD-3`) |
+| **Networking** | Public IPv4 enabled |
 
-• Shape: VM.Standard.A1.Flex (1 OCPU, 6 GB RAM)
-• OS: Canonical Ubuntu 24.04 (ARM64 / aarch64)
-• Storage: 150 GB Boot Volume
-• Network: Public IPv4 enabled across AD-1, AD-2, and AD-3
+## Setup
 
-Setup
+1. Keep this repository **Private**.
+2. Navigate to **Settings** → **Secrets and variables** → **Actions** and add the following repository secrets:
+   - `OCI_CONFIG`: Contents of the Oracle Cloud API configuration file preview.
+   - `OCI_KEY`: Private `.pem` API signing key generated from your Oracle Cloud user profile.
+3. The workflow runs automatically every 30 minutes via `.github/workflows/claim.yml` (or can be triggered manually under **Actions** → **Run workflow**).
 
-1. Keep this repository Private.
-2. Add the following Repository Secrets under Settings -> Secrets and variables -> Actions:
-	• OCI_CONFIG: Contents of the Oracle Cloud API configuration file preview.
-	• OCI_KEY: Private .pem API signing key generated from your Oracle Cloud user profile.
-3. The workflow runs automatically every 30 minutes via .github/workflows/claim.yml (or manually via Actions -> Run workflow) and automatically skips execution once an instance named OpenClaw exists.
+> **Note:** Built-in duplicate protection checks whether an active instance named `OpenClaw` already exists before attempting to launch, preventing duplicate VMs from being created.
 
-Cleanup After Launch
+## Post-Launch Cleanup
 
-Once the OpenClaw instance appears in Oracle Cloud -> Compute -> Instances:
-1. Go to Actions -> Claim Oracle ARM Instance -> ... -> Disable workflow to stop further scheduled runs.
-2. Delete any unused duplicate VCNs/subnets in Networking -> Virtual cloud networks if desired.
+Once `OpenClaw` appears in **Oracle Cloud** → **Compute** → **Instances**:
+
+1. Go to **Actions** → **Claim Oracle ARM Instance** → `...` → **Disable workflow** to stop further scheduled runs.
+2. *(Optional)* Remove any unused duplicate VCNs/subnets under **Networking** → **Virtual cloud networks**.
