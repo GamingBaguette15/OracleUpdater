@@ -40,7 +40,9 @@ jobs:
         env:
           OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
         run: |
-          echo "$OCI_SSH_PUBLIC_KEY" > key.pub
+          CLEAN_KEY=$(echo "$OCI_SSH_PUBLIC_KEY" | tr -d '\r\n')
+          echo "$CLEAN_KEY" > key.pub
+          ssh-keygen -lf key.pub
 
       - name: Loop Launch Across Ashburn ADs
         if: steps.check.outputs.existing == '0'
