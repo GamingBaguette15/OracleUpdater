@@ -1,0 +1,59 @@
+name: Claim Oracle ARM Instance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - name: Install OCI CLI
+        run: |
+          pip install oci-cli
+
+      - name: Configure OCI Credentials
+        env:
+          OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+          OCI_KEY: ${{ secrets.OCI_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          echo "$OCI_KEY" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+          echo "$OCI_CONFIG" | sed 's|^key_file=.*|key_file=~/.oci/oci_api_key.pem|' > ~/.oci/config
+          chmod 600 ~/.oci/config
+
+      - name: Save SSH Public Key
+        run: |
+          cat << 'EOF' > key.pub
+          ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEGpjJsJhq+AWGAo+sDEd6YndIX/AuWnkvkKZtyfcYqJlmZW75dGQsuXTG5Is74g66g9zJHpIeafOrFxQ+kLRSF2YoJ7NMxcvvBUoaF09TH7K11tJTP5DBxaL2Mi70pP7pUnrONxZvjBAvcPIQQ/KK7GpjkU8AzNey7WtnzCavnCTpN/3v+PndEtTAwgDt8flpAhC6V8xZdOMCRS6G30jpPIEPNYevjMz+eVvtjsFMWqYWmPlowFq0++GyP5L4olWvtkP66BnYIKfOqxGuqHtmM1nkEF16D06afiboM3nCKgc9a/7w6seTx8fwDJHa44FmrOhU6Y20BuZCjh2/MeYL ssh-key-2026-12-10
+          EOF
+
+      - name: Loop Launch Across Ashburn ADs
+        run: |
+          END_TIME=$((SECONDS + 1500))
+          while [ $SECONDS -lt $END_TIME ]; do
+            for AD in "sMyP:US-ASHBURN-AD-1" "sMyP:US-ASHBURN-AD-2" "sMyP:US-ASHBURN-AD-3"; do
+              echo "[$(date)] Trying $AD..."
+              oci compute instance launch \
+                --availability-domain "$AD" \
+                --compartment-id "ocid1.tenancy.oc1..aaaaaaaa4ixfcp5l27nolhnfderireftao32yuz7uzw7d5r56wfksieivbmq" \
+                --shape "VM.Standard.A1.Flex" \
+                --shape-config '{"ocpus":1,"memoryInGBs":6}' \
+                --display-name "OpenClaw" \
+                --image-id "ocid1.image.oc1.iad.aaaaaaaao7fql25wdxf7vjryp7zerzwi4kpe3fefcsw62k4rhuqsbdovguoq" \
+                --boot-volume-size-in-gbs 150 \
+                --subnet-id "ocid1.subnet.oc1.iad.aaaaaaaaztvsbruvuqpyqnvm3ofvhqaqhj3ecrql2ne3y2vlmmice6ainrrq" \
+                --assign-public-ip true \
+                --is-pv-encryption-in-transit-enabled true \
+                --ssh-authorized-keys-file key.pub > output.log 2>&1
+              if grep -q '"lifecycle-state"' output.log; then
+                echo "SUCCESS! OpenClaw instance launched in $AD!"
+                exit 0
+              fi
+              grep -o '"message": "[^"]*"' output.log || cat output.log
+              sleep 5
+            done
+          done
