@@ -30,8 +30,8 @@ jobs:
           EXISTING=$(oci compute instance list \
             --compartment-id "ocid1.tenancy.oc1..aaaaaaaa4ixfcp5l27nolhnfderireftao32yuz7uzw7d5r56wfksieivbmq" \
             --display-name "OpenClaw" \
-            --query "data[?\"lifecycle-state\"!='TERMINATED'] | length(@)")
-          echo "existing=$EXISTING" >> $GITHUB_OUTPUT
+            --query "data[?\"lifecycle-state\"!='TERMINATED'] | length(@)" || echo "0")
+          echo "existing=${EXISTING:-0}" >> $GITHUB_OUTPUT
 
       - name: Save SSH Public Key
         if: steps.check.outputs.existing == '0'
