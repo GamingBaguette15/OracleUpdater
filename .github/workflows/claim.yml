@@ -58,12 +58,12 @@ jobs:
                 --subnet-id "ocid1.subnet.oc1.iad.aaaaaaaaztvsbruvuqpyqnvm3ofvhqaqhj3ecrql2ne3y2vlmmice6ainrrq" \
                 --assign-public-ip true \
                 --is-pv-encryption-in-transit-enabled true \
-                --ssh-authorized-keys-file key.pub > output.log 2>&1
+                --ssh-authorized-keys-file key.pub > output.log 2>&1 || true
               if grep -q '"lifecycle-state"' output.log; then
                 echo "SUCCESS! OpenClaw instance launched in $AD!"
                 exit 0
               fi
-              grep -o '"message": "[^"]*"' output.log || cat output.log
+              grep -o '"message": "[^"]*"' output.log || cat output.log || true
               sleep 5
             done
           done
