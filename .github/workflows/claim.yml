@@ -26,22 +26,28 @@ jobs:
 
       - name: Check If OpenClaw Already Exists
         id: check
+        env:
+          OCI_TENANCY_ID: ${{ secrets.OCI_TENANCY_ID }}
         run: |
           EXISTING=$(oci compute instance list \
-            --compartment-id "ocid1.tenancy.oc1..aaaaaaaa4ixfcp5l27nolhnfderireftao32yuz7uzw7d5r56wfksieivbmq" \
+            --compartment-id "$OCI_TENANCY_ID" \
             --display-name "OpenClaw" \
             --query "data[?\"lifecycle-state\"!='TERMINATED'] | length(@)" || echo "0")
           echo "existing=${EXISTING:-0}" >> $GITHUB_OUTPUT
 
       - name: Save SSH Public Key
         if: steps.check.outputs.existing == '0'
+        env:
+          OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
         run: |
-          cat << 'EOF' > key.pub
-          ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEGpjJsJhq+AWGAo+sDEd6YndIX/AuWnkvkKZtyfcYqJlmZW75dGQsuXTG5Is74g66g9zJHpIeafOrFxQ+kLRSF2YoJ7NMxcvvBUoaF09TH7K11tJTP5DBxaL2Mi70pP7pUnrONxZvjBAvcPIQQ/KK7GpjkU8AzNey7WtnzCavnCTpN/3v+PndEtTAwgDt8flpAhC6V8xZdOMCRS6G30jpPIEPNYevjMz+eVvtjsFMWqYWmPlowFq0++GyP5L4olWvtkP66BnYIKfOqxGuqHtmM1nkEF16D06afiboM3nCKgc9a/7w6seTx8fwDJHa44FmrOhU6Y20BuZCjh2/MeYL ssh-key-2026-12-10
-          EOF
+          echo "$OCI_SSH_PUBLIC_KEY" > key.pub
 
       - name: Loop Launch Across Ashburn ADs
         if: steps.check.outputs.existing == '0'
+        env:
+          OCI_TENANCY_ID: ${{ secrets.OCI_TENANCY_ID }}
+          OCI_SUBNET_ID: ${{ secrets.OCI_SUBNET_ID }}
+          OCI_IMAGE_ID: ${{ secrets.OCI_IMAGE_ID }}
         run: |
           END_TIME=$((SECONDS + 1500))
           while [ $SECONDS -lt $END_TIME ]; do
@@ -49,13 +55,13 @@ jobs:
               echo "[$(date)] Trying $AD..."
               oci compute instance launch \
                 --availability-domain "$AD" \
-                --compartment-id "ocid1.tenancy.oc1..aaaaaaaa4ixfcp5l27nolhnfderireftao32yuz7uzw7d5r56wfksieivbmq" \
+                --compartment-id "$OCI_TENANCY_ID" \
                 --shape "VM.Standard.A1.Flex" \
                 --shape-config '{"ocpus":1,"memoryInGBs":6}' \
                 --display-name "OpenClaw" \
-                --image-id "ocid1.image.oc1.iad.aaaaaaaao7fql25wdxf7vjryp7zerzwi4kpe3fefcsw62k4rhuqsbdovguoq" \
+                --image-id "$OCI_IMAGE_ID" \
                 --boot-volume-size-in-gbs 150 \
-                --subnet-id "ocid1.subnet.oc1.iad.aaaaaaaaztvsbruvuqpyqnvm3ofvhqaqhj3ecrql2ne3y2vlmmice6ainrrq" \
+                --subnet-id "$OCI_SUBNET_ID" \
                 --assign-public-ip true \
                 --is-pv-encryption-in-transit-enabled true \
                 --ssh-authorized-keys-file key.pub > output.log 2>&1 || true
