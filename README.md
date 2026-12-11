@@ -29,3 +29,4 @@ Once `OpenClaw` appears in **Oracle Cloud** → **Compute** → **Instances**:
 
 1. Go to **Actions** → **Claim Oracle ARM Instance** → `...` → **Disable workflow** to stop further scheduled runs.
 2. *(Optional)* Remove any unused duplicate VCNs/subnets under **Networking** → **Virtual cloud networks**.
+# (originately a private repo but had to change to public for infinite action minutes)
